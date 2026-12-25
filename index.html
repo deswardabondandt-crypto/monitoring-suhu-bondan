@@ -167,7 +167,7 @@ function beep(){if(!cfg.sound)return;try{const a=new(window.AudioContext||window
 /* ---------- data ---------- */
 let dm={t:29,h:65,l:55};
 const demo=()=>{const w=(v,st,a,b,m)=>Math.max(a,Math.min(b,v+(Math.random()-.5)*st+(m-v)*.03));dm.t=w(dm.t,.8,22,40,29);dm.h=w(dm.h,3,30,95,65);dm.l=w(dm.l,10,0,100,55);return{suhu:dm.t,kelembaban:dm.h,cahaya:dm.l}};
-const mode=()=>HTTPS?'demo':cfg.mode;
+const mode=()=>cfg.mode;
 
 function ingest(d){
  const p=rows[rows.length-1]||{},g=(x,k)=>typeof x==='number'&&isFinite(x)?x:p[k];
@@ -259,7 +259,7 @@ function restart(){gen++;clearTimeout(timer);ok=null;tick(gen)}
 const open=v=>document.body.classList.toggle('open',v);
 $('openSet').onclick=()=>open(true);$('closeSet').onclick=()=>open(false);$('shade').onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
-if(HTTPS){$('httpsNote').hidden=false;$('f-mode').disabled=true;$('f-ip').disabled=true}
+if(HTTPS){$('httpsNote').hidden=false;$('f-ip').disabled=true}
 function fillForm(){document.querySelectorAll('[data-cfg]').forEach(el=>{const v=cfg[el.dataset.cfg];if(el.type==='checkbox')el.checked=v;else el.value=v})}
 document.querySelectorAll('[data-cfg]').forEach(el=>{
  el.onchange=()=>{
