@@ -125,9 +125,36 @@ body.open #drawer{transform:none} body.open #shade{display:block}
   <h3>Data</h3>
   <div class="acts"><button class="btn pri" id="exp">Ekspor CSV</button><button class="btn" id="clr">Hapus data</button><button class="btn" id="rst">Reset pengaturan</button></div>
 </aside>
-
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  
 <script>
 const $=id=>document.getElementById(id);
+// ---------- FIREBASE ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyBfpzZMPFSA8xh1iQICfRBIoSbnwy_yn5w",
+  authDomain: "sensor-suhu-3c0cc.firebaseapp.com",
+  databaseURL: "https://sensor-suhu-3c0cc-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "sensor-suhu-3c0cc",
+  storageBucket: "sensor-suhu-3c0cc.firebasestorage.app",
+  messagingSenderId: "511107202878",
+  appId: "1:511107202878:web:49cb902383634f653bb66f",
+  measurementId: "G-47RREBMMGP"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const fbAuth = firebase.auth();
+const fbDB = firebase.database();
+// Login anonim untuk website
+fbAuth.signInAnonymously()
+  .then(() => {
+    console.log("Firebase website berhasil terhubung");
+  })
+  .catch(error => {
+    console.error("Firebase Auth error:", error);
+  });
 const MONO='"JetBrains Mono",ui-monospace,Consolas,monospace', CIRC=326.7, MAXR=200, HTTPS=location.protocol==='https:';
 const DEF={mode:'demo',ip:'',interval:2,unit:'C',theme:'dark',tMax:35,hMax:80,lMin:15,sound:false};
 let cfg={...DEF}; try{Object.assign(cfg,JSON.parse(localStorage.getItem('iotcfg')||'{}'))}catch(e){}
@@ -243,14 +270,36 @@ addEventListener('resize',chart);
 /* ---------- polling ---------- */
 async function tick(g){
  const m=mode();
- if(m==='demo'){setPill('demo');ingest(demo())}
- else if(!cfg.ip){setPill('off');if(ok!==0){log('error','IP ESP32 belum diisi di Pengaturan');ok=0}}
- else{
-  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),4000);
-  try{const res=await fetch('http://'+cfg.ip+'/data',{signal:ac.signal,cache:'no-store'});if(!res.ok)throw 0;const d=await res.json();if(g===gen){ingest(d);setPill('live');if(ok!==1){log('info','Terhubung ke '+cfg.ip);ok=1}}}
-  catch(e){if(g===gen){setPill('off');if(ok!==0){log('error','Gagal terhubung ke '+cfg.ip+' (cek WiFi dan IP)');ok=0}}}
-  finally{clearTimeout(to)}
+
+ if(m==='demo'){
+  setPill('demo');
+  ingest(demo());
+ }else{
+  try{
+   const snap=await fbDB.ref('monitoring/latest').once('value');
+   const d=snap.val();
+
+   if(!d) throw new Error('Data Firebase masih kosong');
+
+   if(g===gen){
+    ingest(d);
+    setPill('live');
+    if(ok!==1){
+     log('info','Terhubung ke Firebase');
+     ok=1;
+    }
+   }
+  }catch(e){
+   if(g===gen){
+    setPill('off');
+    if(ok!==0){
+     log('error','Firebase: '+e.message);
+     ok=0;
+    }
+   }
+  }
  }
+
  if(g===gen)timer=setTimeout(()=>tick(g),cfg.interval*1000);
 }
 function restart(){gen++;clearTimeout(timer);ok=null;tick(gen)}
